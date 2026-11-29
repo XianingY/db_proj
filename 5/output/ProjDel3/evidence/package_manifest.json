@@ -223,13 +223,13 @@
     },
     {
       "path": "scripts/bootstrap.sh",
-      "bytes": 7820,
-      "sha256": "d0a5ac0b35a7c10035e0eddba519158584069e592dcb81363a7a1b63e39a6b69"
+      "bytes": 7770,
+      "sha256": "1c7749b0fd06901bbca40897fa0d3ab26bf1fb705e673c3ddcb8755fd9e62ad8"
     },
     {
       "path": "scripts/docker-entrypoint.sh",
-      "bytes": 1038,
-      "sha256": "ef06e92880b05d097d14740ed82b307057d20cb3aab593f47d230a916ce47058"
+      "bytes": 1223,
+      "sha256": "569deae1a5dff45b4563f72e2fd51b9bc147a79ed4349a54ee95569b8aa9ad71"
     },
     {
       "path": "start.sh",
