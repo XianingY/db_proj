@@ -22,7 +22,12 @@ until psql -d "$LAB_DSN" -tAc 'SELECT 1' >/dev/null 2>&1; do
     sleep 1
 done
 
-EXISTS=$(psql -d "$LAB_DSN" -v schema="$LAB_SCHEMA" -tAc "SELECT 1 FROM pg_namespace WHERE nspname = :'schema'" | tr -d '[:space:]')
+# psql interpolates :'schema' when it reads SQL from stdin.
+if ! EXISTS=$(printf '%s\n' "SELECT 1 FROM pg_namespace WHERE nspname = :'schema';" |
+    psql -X -d "$LAB_DSN" -v ON_ERROR_STOP=1 -v schema="$LAB_SCHEMA" -At); then
+    printf '错误：无法检查 schema %s 是否存在\n' "$LAB_SCHEMA" >&2
+    exit 1
+fi
 if [ "$EXISTS" != "1" ]; then
     printf '初始化 schema %s（已存在时不会覆盖）\n' "$LAB_SCHEMA"
     python app.py --init

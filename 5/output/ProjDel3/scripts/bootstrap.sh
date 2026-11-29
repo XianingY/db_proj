@@ -90,7 +90,7 @@ fi
 add_pg_bin
 
 step "检查 PostgreSQL"
-CONTAINER_PSQL=""
+CONTAINER_RUNTIME=""
 if ! command -v psql >/dev/null 2>&1; then
     if [ "$CHECK_ONLY" = 1 ]; then die "找不到 psql；请安装 PostgreSQL 14+ 后重试"; fi
     if command -v brew >/dev/null 2>&1; then
@@ -114,23 +114,21 @@ if ! command -v psql >/dev/null 2>&1; then
         fi
         DSN='host=127.0.0.1 port=5432 dbname=postgres user=postgres'
         export LAB_DSN="$DSN"
-        CONTAINER_PSQL="$RUNTIME exec -i lab_pg_demo psql -U postgres"
+        CONTAINER_RUNTIME="$RUNTIME"
     fi
 fi
 
-# psql 客户端解析：宿主机优先，其次容器内 psql（$PSQL_CLI 故意不加引号以分词）
-if command -v psql >/dev/null 2>&1; then
-    PSQL_CLI="psql -d $DSN"
-else
-    PSQL_CLI="$CONTAINER_PSQL -d postgres"
-fi
+# 保留连接串为一个参数，查询既可使用 -c 也可从标准输入读取。
+run_psql() {
+    if [ -n "$CONTAINER_RUNTIME" ]; then
+        "$CONTAINER_RUNTIME" exec -i lab_pg_demo psql -X -U postgres -d postgres "$@"
+    else
+        psql -X -d "$DSN" "$@"
+    fi
+}
 
 pg_ready() {
-    if command -v pg_isready >/dev/null 2>&1; then
-        pg_isready -q >/dev/null 2>&1
-    else
-        $PSQL_CLI -tAc 'select 1' >/dev/null 2>&1
-    fi
+    run_psql -tAc 'SELECT 1' >/dev/null 2>&1
 }
 
 if ! pg_ready; then
@@ -138,7 +136,7 @@ if ! pg_ready; then
     if command -v brew >/dev/null 2>&1 && brew services list 2>/dev/null | grep -q postgresql; then
         printf '启动 PostgreSQL 服务\n'
         brew services start postgresql@18 >/dev/null 2>&1 || brew services start postgresql@17 >/dev/null
-    elif [ -z "$CONTAINER_PSQL" ]; then
+    elif [ -z "$CONTAINER_RUNTIME" ]; then
         die "PostgreSQL 未在监听，且无法自动启动；请手动启动后重试"
     fi
     tries=0
@@ -148,14 +146,17 @@ if ! pg_ready; then
         sleep 1
     done
 fi
-printf 'PostgreSQL 就绪：%s\n' "$($PSQL_CLI -tAc 'SHOW server_version' 2>/dev/null || echo '未知版本')"
+printf 'PostgreSQL 就绪：%s\n' "$(run_psql -tAc 'SHOW server_version')"
 
 # -------------------------------------------------------------------- schema
 step "检查 schema $SCHEMA"
 if ! printf '%s' "$SCHEMA" | grep -Eq '^[a-z][a-z0-9_]{0,62}$'; then
     die "非法 schema 名称：$SCHEMA"
 fi
-EXISTS=$($PSQL_CLI -v schema="$SCHEMA" -tAc "SELECT count(*) FROM pg_namespace WHERE nspname = :'schema'" 2>/dev/null || echo 0)
+if ! EXISTS=$(printf '%s\n' "SELECT 1 FROM pg_namespace WHERE nspname = :'schema';" |
+    run_psql -v ON_ERROR_STOP=1 -v schema="$SCHEMA" -At); then
+    die "无法检查 schema $SCHEMA 是否存在"
+fi
 if [ "$EXISTS" = "1" ]; then
     printf 'schema 已存在，按设计不覆盖、不重新导入\n'
 elif [ "$CHECK_ONLY" = 1 ]; then
