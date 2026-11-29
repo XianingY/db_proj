@@ -2,6 +2,9 @@
 -- PostgreSQL 18；所有写事务使用 READ COMMITTED。
 -- 延迟检查允许先建实体再建关系，但事务提交前必须全部一致。
 
+ALTER TABLE research_project ADD CONSTRAINT ck_unended_project
+    CHECK (status = 'completed' OR end_date IS NULL);
+
 CREATE FUNCTION lab_serialize_write() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

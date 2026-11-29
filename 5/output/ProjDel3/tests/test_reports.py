@@ -12,7 +12,9 @@ from research_lab.reports import REPORTS, run_report, run_report_filtered
 from research_lab.service import LabService
 import test_application
 
-REFERENCE = json.loads((Path(__file__).resolve().parents[1]/'evidence/sample_reference.json').read_text())
+REFERENCE = json.loads(
+    (Path(__file__).resolve().parents[1] / 'evidence/sample_reference.json').read_text(encoding='utf-8')
+)
 
 
 def normalize(value):
@@ -118,6 +120,15 @@ class ReportTests(unittest.TestCase):
         self.assertEqual({r['member_id'] for r in rows},{'F001','S001','S002','S004'})
         self.assertEqual([(r['member_id'],r['project_id']) for r in rows],
                          [('F001','P007'),('S001','P006'),('S001','P007'),('S002','P007'),('S004',None)])
+        for days, expected in [(1, False), (0, True)]:
+            with self.subTest(days_from_today=days):
+                self.conn.execute("""
+                    UPDATE research_project
+                    SET start_date = (statement_timestamp() AT TIME ZONE 'Asia/Shanghai')::date + %s
+                    WHERE project_id = 'P006'
+                """, (days,))
+                rows = run_report(self.conn, 'equipment_current_users', ('E001',))
+                self.assertEqual(any(r['project_id'] == 'P006' for r in rows), expected)
 
     def test_truncate_cannot_bypass_mandatory_authorship(self):
         self.conn.execute('SAVEPOINT forbid_truncate')

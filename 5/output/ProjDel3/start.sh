@@ -10,7 +10,11 @@ ACTION=${1:-up}
 if [ "$#" -gt 0 ]; then shift; fi
 
 LAB_RUNTIME=${LAB_RUNTIME:-auto}
+export PYTHONUTF8=${PYTHONUTF8:-1}
 VENV_PY="$ROOT/.venv/bin/python"
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) VENV_PY="$ROOT/.venv/Scripts/python.exe" ;;
+esac
 WEB_PORT=${WEB_PORT:-8000}
 
 step() { printf '\n==> %s\n' "$1"; }
@@ -77,9 +81,9 @@ ensure_docker() {
     # 镜像已存在时不再 --build：避免每次启动重建容器、打断正在运行的服务。
     # 源码或 Dockerfile 改动后手工执行 `docker compose up -d --build` 即可刷新。
     if [ -n "$(docker compose images -q app 2>/dev/null)" ]; then
-        WEB_PORT="$WEB_PORT" docker compose up -d db app
+        docker compose up -d db app
     else
-        WEB_PORT="$WEB_PORT" docker compose up -d --build db app
+        docker compose up -d --build db app
     fi
     tries=0
     until docker_ready; do
@@ -105,7 +109,8 @@ case "$ACTION" in
     up)
         if docker_ok; then
             ensure_docker
-            printf '\n环境就绪：http://localhost:%s/\n' "$WEB_PORT"
+            docker_port=$(docker compose exec -T app printenv WEB_PORT)
+            printf '\n环境就绪：http://localhost:%s/\n' "$docker_port"
             printf '停止：sh start.sh stop    终端菜单：sh start.sh menu\n'
         else
             ensure_native

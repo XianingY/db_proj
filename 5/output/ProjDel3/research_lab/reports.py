@@ -40,7 +40,7 @@ REPORTS: dict[str, dict] = {
         """,
     },
     "grant_members": {
-        "title": "指定资助项目的参与成员",
+        "title": "按资助查项目成员",
         "params": ("grant_id",),
         "sql": """
             SELECT g.grant_id,
@@ -60,7 +60,7 @@ REPORTS: dict[str, dict] = {
         """,
     },
     "shared_project_mentorship": {
-        "title": "同项目成员的指导关系（含历史记录）",
+        "title": "同一项目的指导关系",
         "params": (),
         "filter_param": "project_id",
         "sql": """
@@ -106,7 +106,7 @@ REPORTS: dict[str, dict] = {
         """,
     },
     "equipment_status": {
-        "title": "设备的装置状态明细与汇总",
+        "title": "设备状态",
         "params": ("equipment_id",),
         "sql": """
             SELECT e.equipment_id,
@@ -166,7 +166,7 @@ REPORTS: dict[str, dict] = {
         """,
     },
     "equipment_current_users": {
-        "title": "设备当前使用成员及其进行中项目",
+        "title": "当前使用者及其项目",
         "params": ("equipment_id",),
         "sql": """
             WITH current_usage AS (
@@ -181,6 +181,7 @@ REPORTS: dict[str, dict] = {
                 FROM project_participation AS pp
                 JOIN research_project AS p ON p.project_id = pp.project_id
                 WHERE p.status = 'active'
+                  AND p.start_date <= (statement_timestamp() AT TIME ZONE 'Asia/Shanghai')::date
             )
             SELECT cu.equipment_id,
                    e.equipment_name,
@@ -211,7 +212,7 @@ REPORTS: dict[str, dict] = {
         """,
     },
     "mentor_publications": {
-        "title": "被指导者成果最多的导师（全部并列）",
+        "title": "被指导者发文最多的导师",
         "params": (),
         "sql": """
             WITH mentor_totals AS (
@@ -232,7 +233,7 @@ REPORTS: dict[str, dict] = {
         """,
     },
     "student_publications_by_major_year": {
-        "title": "按专业及发表年份统计学生成果",
+        "title": "按专业和年份统计学生论文",
         "params": (),
         "sql": """
             SELECT s.major,
@@ -242,11 +243,11 @@ REPORTS: dict[str, dict] = {
             JOIN authorship AS a ON a.member_id = s.member_id
             JOIN publication AS p ON p.publication_id = a.publication_id
             GROUP BY s.major, p.publication_year
-            ORDER BY s.major, p.publication_year
+            ORDER BY s.major COLLATE "C", p.publication_year
         """,
     },
     "ended_projects": {
-        "title": "指定日期之前结束的项目及资助数量",
+        "title": "截止日期前结束的项目及资助数",
         "params": ("end_before",),
         "sql": """
             SELECT p.project_id,
@@ -255,7 +256,7 @@ REPORTS: dict[str, dict] = {
                    COUNT(g.grant_id) AS grant_count
             FROM research_project AS p
             LEFT JOIN research_grant AS g ON g.project_id = p.project_id
-            WHERE p.end_date < %s::date
+            WHERE p.status = 'completed' AND p.end_date < %s::date
             GROUP BY p.project_id, p.title, p.end_date
             ORDER BY p.end_date, p.project_id
         """,

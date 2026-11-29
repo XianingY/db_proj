@@ -54,7 +54,7 @@ class Terminal:
                 raise ValueError('成员类型须为 faculty/student/collaborator')
             child = self.fields(subtype_table,skip=('member_id',))
             participations = []
-            print('新增成员至少参与一个现有项目；编号可先通过项目查询菜单取得。')
+            print('请为这位成员选择至少一个已有项目。')
             while True:
                 participations.append(self.fields('project_participation',skip=('member_id',)))
                 if input('继续添加参与项目？[y/N]: ').strip().lower()!='y':
@@ -62,9 +62,9 @@ class Terminal:
             self.service.create_member(data,child,participations)
         elif table=='research_project':
             self.service.create_project(data,[])
-            print('已同时建立负责人参与记录（负责人角色，初始每周 0 小时，可在参与菜单修改）。')
+            print('负责人已加入项目，每周工时默认为 0。')
         elif table=='equipment':
-            print('同时新增第一台装置，初始状态通常填 available；更多装置在装置菜单新增。')
+            print('请登记第一台装置。可用装置的状态填 available。')
             device = self.fields('device',skip=('equipment_id',))
             self.service.create_equipment(data,[device])
         elif table=='publication':
@@ -78,18 +78,18 @@ class Terminal:
             operation()
         except (ValueError,KeyError,psycopg.Error) as error:
             detail = format_db_error(error)
-            print(f'操作失败：{detail}。本次写入已回滚，原数据不变。')
+            print(f'操作失败：{detail.rstrip("。")}。')
 
     def crud(self,table):
         label = TABLES[table][0]
         while True:
-            print(f'\n【{label}管理】\n1 查询（全表/关键词）\n2 新增\n3 修改\n4 删除\n0 返回')
+            print(f'\n【{label}管理】\n1 查询\n2 新增\n3 修改\n4 删除\n0 返回')
             choice = input('请选择: ').strip()
             if choice=='0':
                 return
             def action():
                 if choice=='1':
-                    keyword = input('查询关键词（空=全部；可输入编号、姓名等）: ').strip()
+                    keyword = input('输入编号、名称或关键词，留空查看全部: ').strip()
                     display_rows(self.service.list_rows(table,keyword))
                 elif choice=='2':
                     self.add(table)
@@ -99,7 +99,7 @@ class Terminal:
                     old = self.service.get_record(table,key)
                     if old is None:
                         raise ValueError('未找到记录')
-                    print('空输入=不变；可空字段输入 NULL=清除。编号与成员类型不可改。')
+                    print('留空会保留原值。要清除可选字段，请输入 NULL。')
                     changes = self.fields(table,old=old)
                     self.service.update_record(table,key,changes)
                     print('操作成功：修改已提交。' if changes else '没有修改字段。')
@@ -109,9 +109,8 @@ class Terminal:
                     if old is None:
                         raise ValueError('未找到记录')
                     display_rows([old])
-                    print('删除主实体时，同时清除该对象的参与/作者/使用等依赖记录；')
-                    print('若破坏其余对象的必需关系会整体拒绝，负责人须先更换。')
-                    if input('确认删除请输入 DELETE，其余输入取消: ').strip()!='DELETE':
+                    print('删除后可能一并清除相关记录。')
+                    if input('输入 DELETE 确认删除，按回车取消: ').strip()!='DELETE':
                         print('已取消删除。')
                         return
                     self.service.delete_record(table,key)
@@ -134,7 +133,7 @@ class Terminal:
             if key=='end_before':
                 while True:
                     try:
-                        params.append(parse_value(input('截止日期 X（YYYY-MM-DD，严格早于）: ').strip(),'date'))
+                        params.append(parse_value(input('截止日期（YYYY-MM-DD，不含当天）: ').strip(),'date'))
                         break
                     except ValueError as error:
                         print(error)
@@ -157,12 +156,12 @@ class Terminal:
         detail = self.service.member_detail(member_id)
         print('\n【成员基本资料】')
         display_rows([detail['member']])
-        print(f'\n【子类资料 · {TABLES[detail["subtype_table"]][0]}】')
+        print(f'\n【{TABLES[detail["subtype_table"]][0]}】')
         display_rows([detail['subtype']] if detail['subtype'] else [])
         print('\n【参与项目】')
         display_rows(detail['participations'])
         if detail['mentor']:
-            print('\n【指导老师 / 上级导师】')
+            print('\n【导师】')
             display_rows([detail['mentor']])
         if detail['mentees']:
             print('\n【被指导成员】')
@@ -174,7 +173,7 @@ class Terminal:
         raw_hours = input('新负责人每周工时（如未参与该项目时使用，默认 0）: ').strip()
         hours = parse_value(raw_hours, 'decimal') if raw_hours else 0
         self.service.reassign_project_leader(project_id, new_leader_id, hours)
-        print('操作成功：已原子更换项目负责人（若原无参与记录已自动补齐）。')
+        print('操作成功：已更换项目负责人。')
 
     def submenu(self,title,choices):
         while True:
@@ -208,23 +207,23 @@ class Terminal:
             '7':('教师资料管理','crud','faculty'), '8':('学生资料管理','crud','student'),
             '9':('合作者资料管理','crud','external_collaborator'),
             '10':('指导关系管理','crud','mentorship'),
-            '11':('成员完整详情（含子类与参与）','detail','lab_member'),
-            '12':('更换项目负责人（原子事务）','reassign','research_project')}
+            '11':('成员详情','detail','lab_member'),
+            '12':('更换项目负责人','reassign','research_project')}
         second = {
             '1':('设备管理','crud','equipment'), '2':('使用记录管理','crud','equipment_usage'),
             '3':('显示设备状态','report','equipment_status'),
-            '4':('当前使用成员及其项目','report','equipment_current_users'),
+            '4':('当前使用者及其项目','report','equipment_current_users'),
             '5':('具体装置管理','crud','device')}
         third = {
-            '1':('项目资助总额 Top5（USD）','report','top_funded_projects'),
-            '2':('被指导者成果最多的导师（含全部并列）','report','mentor_publications'),
-            '3':('专业/年份学生成果统计','report','student_publications_by_major_year'),
-            '4':('日期 X 前结束项目及资助数','report','ended_projects'),
-            '5':('学生成果最丰富 Top3 年份','report','top_student_years'),
+            '1':('项目资助总额前五（USD）','report','top_funded_projects'),
+            '2':('被指导者发文最多的导师','report','mentor_publications'),
+            '3':('按专业和年份统计学生论文','report','student_publications_by_major_year'),
+            '4':('截止日期前结束的项目及资助数','report','ended_projects'),
+            '5':('学生发文最多的三个年份','report','top_student_years'),
             '6':('资助管理','crud','research_grant'), '7':('成果管理','crud','publication'),
             '8':('成果作者管理','crud','authorship')}
         while True:
-            print('\n╔ 科研实验室管理系统 · Deliverable 3 ╗\n1 项目与成员管理\n2 设备使用跟踪\n3 资助与成果报告\n0 退出')
+            print('\n科研实验室管理系统\n1 项目与成员管理\n2 设备使用跟踪\n3 资助与成果报告\n0 退出')
             choice = input('请选择: ').strip()
             if choice=='0':
                 print('再见。')
@@ -238,8 +237,8 @@ class Terminal:
 
 
 def demo(conn):
-    print('Research Lab Manager D3 · 只读 SQL 演示 · Budget=USD')
-    print('时区 Asia/Shanghai；设备当前使用由未结束记录判定。')
+    print('科研实验室管理系统 · 样例查询')
+    print('资助金额以美元计，设备使用时间采用北京时间。')
     counts = table_counts(conn)
     for table,(label,_,_) in TABLES.items():
         print(f'{table} ({label}): {counts[table]}')
@@ -249,4 +248,4 @@ def demo(conn):
         params = tuple(defaults[key] for key in definition['params'])
         if params:
             print('参数:',', '.join(map(str,params)))
-        display_rows(run_report(conn,name,params))
+        display_rows(run_report(conn,name,params), paginate=False)

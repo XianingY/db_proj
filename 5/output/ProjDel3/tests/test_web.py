@@ -97,13 +97,15 @@ class WebServiceTests(unittest.TestCase):
 
     def test_write_requires_json_content_type(self):
         status, payload = call(self.port, '/api/record', 'POST',
-                               {'table': 'not_a_table'}, content_type='text/plain')
+                               {'table': 'not_a_table', 'padding': 'x' * 65536},
+                               content_type='text/plain')
         self.assertEqual(status, 415, payload)
         self.assertIn('application/json', payload['error'])
 
     def test_cross_origin_write_is_refused(self):
         status, payload = call(self.port, '/api/record', 'POST',
-                               {'table': 'not_a_table'}, origin='https://evil.example')
+                               {'table': 'not_a_table', 'padding': 'x' * 65536},
+                               origin='https://evil.example')
         self.assertEqual(status, 403, payload)
         self.assertIn('Origin', payload['error'])
 

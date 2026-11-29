@@ -122,7 +122,8 @@ jobs:
           assert '80 个自动化测试' not in demo_script
           root_readme = Path('README.md').read_text(encoding='utf-8')
           assert f'{actual_tests} 项自动化测试' in root_readme
-          assert f'{dv["docx_tables_expected"]} 张' in root_readme
+          assert dv['docx_tables'] == dv['docx_tables_expected'], dv
+          assert f'{len(v["table_counts"])} 张表' in root_readme
           assert '18.6' not in Path('5/output/ProjDel3/README.md').read_text(encoding='utf-8')
           print(f'Consistency check passed: {actual_tests} tests, {dv["pdf_pages"]} pages')
           PY

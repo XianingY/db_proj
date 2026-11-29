@@ -3,8 +3,11 @@ import subprocess
 import sys
 import unittest
 import uuid
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 from psycopg import sql
+from research_lab.cli import demo
 from research_lab.db import connect, initialize
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,6 +86,14 @@ class TerminalTests(unittest.TestCase):
         self.assertIn('学生成果最多的三个年份',result.stdout)
         self.assertIn('mentor_publications',result.stdout)
 
+        # Windows NUL can report itself as a terminal during the shell self-check.
+        output = StringIO()
+        with patch('sys.stdout', output), patch.object(output, 'isatty', return_value=True), \
+             patch('builtins.input', side_effect=AssertionError('只读演示等待了输入')):
+            demo(self.conn)
+        self.assertEqual(output.getvalue().count('=== '), 10)
+        self.assertIn('共 40 条记录', output.getvalue())
+
     def test_eof_and_invalid_menu_selection(self):
         result = self.terminal(['999'])
         self.assertEqual(result.returncode,0,result.stderr+result.stdout)
@@ -103,7 +114,7 @@ class TerminalTests(unittest.TestCase):
             '2', '4', 'CLI_REAS', 'DELETE', '0', '0', '0'
         ])
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
-        self.assertIn('已原子更换项目负责人', result.stdout)
+        self.assertIn('已更换项目负责人', result.stdout)
         self.assertIsNone(self.conn.execute("SELECT 1 FROM research_project WHERE project_id='CLI_REAS'").fetchone())
 
 

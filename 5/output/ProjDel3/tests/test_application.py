@@ -79,6 +79,8 @@ class ApplicationTests(unittest.TestCase):
         self.assertIsNotNone(self.service.get_record('project_participation', ('F001','TEMP_PROJECT')))
         self.service.update_record('research_project', ('TEMP_PROJECT',),
                                    dict(status='completed', end_date='2025-12-01'))
+        with self.assertRaisesRegex(ValueError, '只有已完成'):
+            self.service.update_record('research_project', ('TEMP_PROJECT',), dict(status='active'))
         self.service.delete_record('research_project', ('TEMP_PROJECT',))
         self.assertIsNone(self.service.get_record('research_project', ('TEMP_PROJECT',)))
 
@@ -252,7 +254,16 @@ class ApplicationTests(unittest.TestCase):
             status='active', leader_id='F001'), [])
         self.service.reassign_project_leader('REASSIGN_P', 'F006', 8)
         self.assertEqual(self.service.get_record('research_project', ('REASSIGN_P',))['leader_id'], 'F006')
-        self.assertIsNotNone(self.service.get_record('project_participation', ('F006', 'REASSIGN_P')))
+        first = self.service.get_record('project_participation', ('F006', 'REASSIGN_P'))
+        self.assertEqual((first['project_role'], first['weekly_hours']), ('项目负责人', 8))
+        second = self.service.get_record('project_participation', ('F001', 'REASSIGN_P'))
+        self.assertEqual((second['project_role'], second['weekly_hours']), ('项目成员', 0))
+        self.service.reassign_project_leader('REASSIGN_P', 'F001', 12)
+        second = self.service.get_record('project_participation', ('F001', 'REASSIGN_P'))
+        self.assertEqual((second['project_role'], second['weekly_hours']), ('项目负责人', 0))
+        self.service.update_record('research_project', ('REASSIGN_P',), {'leader_id': 'F006'})
+        first = self.service.get_record('project_participation', ('F006', 'REASSIGN_P'))
+        self.assertEqual((first['project_role'], first['weekly_hours']), ('项目负责人', 8))
         self.assert_invalid(lambda: self.service.reassign_project_leader('REASSIGN_P', 'S001', 0), '教师')
 
         self.service.update_member_with_subtype('S001', {'full_name': '张晨改'}, {'major': '人工智能'})

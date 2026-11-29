@@ -1,30 +1,23 @@
 {
   "status": "passed",
-  "pdf_pages": 27,
-  "pdf_bytes": 1524340,
-  "docx_tables": 20,
-  "docx_tables_expected": 20,
+  "pdf_pages": 19,
+  "pdf_bytes": 1096396,
+  "docx_tables": 16,
+  "docx_tables_expected": 16,
   "unittest_count_in_documents": 94,
-  "docx_images": 5,
+  "docx_images": 6,
   "all_ten_report_sql_keys_present": true,
   "required_content_present_in_all_formats": true,
   "embedded_truetype_fonts": [
-    "/AAAAAA+STSongti-SC-Bold-1",
-    "/AAAAAA+STSongti-SC-Regular-6",
-    "/AAAAAB+STSongti-SC-Bold-1",
-    "/AAAAAB+STSongti-SC-Regular-6",
-    "/AAAAAC+STSongti-SC-Regular-6",
-    "/AAAAAD+STSongti-SC-Regular-6"
+    "/AAAAAA+STSong",
+    "/AAAAAA+SimHei",
+    "/AAAAAB+STSong",
+    "/AAAAAB+SimHei",
+    "/AAAAAC+STSong"
   ],
   "text_bounds": {
-    "word_count": 3555,
+    "word_count": 1967,
     "all_words_inside_page": true
   },
-  "manual_render_review_pages": [
-    1,
-    5,
-    8,
-    11
-  ],
-  "log_images_are_generated_from_actual_output_not_os_screenshots": true
+  "figure_images_verified": true
 }

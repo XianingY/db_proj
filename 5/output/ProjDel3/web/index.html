@@ -3,139 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>科研实验室管理系统 · Deliverable 3 课堂演示</title>
+<title>科研实验室管理系统</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<a class="skip-link" href="#main">跳到内容</a>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a href="#overview" class="brand" aria-label="科研实验室管理系统首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>科研实验室<small>管理系统</small></span>
+    </a>
+    <nav id="navigation" aria-label="主导航">
+      <a href="#overview" aria-current="page"><span aria-hidden="true">▦</span>工作概览</a>
+      <div class="nav-label">实验室管理</div>
+      <a href="#menu1"><span aria-hidden="true">▤</span>项目与成员</a>
+      <a href="#menu2"><span aria-hidden="true">◫</span>设备使用</a>
+      <a href="#menu3"><span aria-hidden="true">▥</span>资助与成果</a>
+      <div class="nav-label">数据库</div>
+      <a href="#schema"><span aria-hidden="true">◇</span>关系模式</a>
+      <a href="#integrity"><span aria-hidden="true">⊞</span>完整性检查</a>
+      <a href="#verify"><span aria-hidden="true">✓</span>测试记录</a>
+    </nav>
+    <div class="sidebar-foot" id="foot-line">PostgreSQL</div>
+  </aside>
 
-<header class="masthead">
-  <div class="wrap">
-    <p class="eyebrow">Data Management Systems Design · Course Project Deliverable 3</p>
-    <h1 class="display">科研实验室管理系统</h1>
-    <p class="lede">Research Lab Manager 的课堂演示前端。与终端程序完全同源：同一套业务事务、
-      回滚规则、完整性触发器与十项报表 SQL；此处只是把它们放到投影上更好读的版式里。</p>
-    <dl class="stats" id="stats"></dl>
-  </div>
-</header>
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="breadcrumb">实验室工作台 <span aria-hidden="true">/</span> <strong id="view-label">工作概览</strong></div>
+      <span class="connection" id="connection" role="status">正在连接</span>
+    </header>
+    <main id="main" tabindex="-1">
+      <section id="overview" data-view>
+        <div class="page-head">
+          <div><h1>工作概览</h1></div>
+          <button class="btn btn--ghost" type="button" id="refresh-overview">刷新数据</button>
+        </div>
+        <p class="load-error" id="overview-error" role="alert" hidden></p>
+        <dl class="stats" id="stats" aria-label="实验室概况"></dl>
+        <div class="overview-grid">
+          <article class="overview-card">
+            <header><h2>进行中的项目</h2><a href="#menu1" id="open-projects">项目管理 <span aria-hidden="true">→</span></a></header>
+            <div id="overview-projects"><p class="empty">正在读取项目…</p></div>
+          </article>
+          <article class="overview-card">
+            <header><h2>装置使用情况</h2><a href="#menu2">设备管理 <span aria-hidden="true">→</span></a></header>
+            <div id="overview-equipment"><p class="empty">正在读取设备…</p></div>
+          </article>
+        </div>
+      </section>
 
-<div class="howto" id="howto">
-  <div class="wrap">
-    <div>
-      <h5>Step 01 · 选功能</h5>
-      <p>在 02 / 03 / 04 区左侧清单点选要操作的表或报表；当前项带朱红竖线与箭头。</p>
-    </div>
-    <div>
-      <h5>Step 02 · 看数据</h5>
-      <p>右侧表格即真实数据库内容；关键词框可筛选，「刷新」重新读取，行尾是单行操作。</p>
-    </div>
-    <div>
-      <h5>Step 03 · 做操作</h5>
-      <p>朱红实心按钮是主操作（新增 / 运行 / 提交）；删除需先输入 DELETE 才会点亮确认。</p>
-    </div>
-    <div>
-      <h5>图例 · 可操作元素</h5>
-      <p class="legend">
-        <span class="swatch swatch--solid"></span>主操作
-        <span class="swatch swatch--line"></span>次操作
-        <span class="swatch swatch--text"></span>行内 / 链接
-      </p>
-      <p class="legend">悬停会变朱红或出现箭头的，都是可点的。</p>
-    </div>
+      <section id="menu1" data-view hidden>
+        <div class="page-head"><div><h1>项目与成员</h1></div></div>
+        <div class="workspace"><nav class="fnlist" id="fn1" aria-label="项目与成员功能"></nav><div class="panel" id="panel1"></div></div>
+      </section>
+
+      <section id="menu2" data-view hidden>
+        <div class="page-head"><div><h1>设备使用</h1></div></div>
+        <div class="workspace"><nav class="fnlist" id="fn2" aria-label="设备功能"></nav><div class="panel" id="panel2"></div></div>
+      </section>
+
+      <section id="menu3" data-view hidden>
+        <div class="page-head"><div><h1>资助与成果</h1></div></div>
+        <div class="workspace"><nav class="fnlist" id="fn3" aria-label="资助与成果功能"></nav><div class="panel" id="panel3"></div></div>
+      </section>
+
+      <section id="schema" data-view hidden>
+        <div class="page-head"><div><h1>关系模式</h1><p>点击表名查看业务数据。悬停在关系图上的表名可查看相连的外键。</p></div></div>
+        <div class="diagram" id="diagram"></div>
+        <div class="schema-grid" id="schema-grid"></div>
+      </section>
+
+      <section id="integrity" data-view hidden>
+        <div class="page-head"><div><h1>完整性检查</h1></div></div>
+        <div class="cards" id="integrity-cards"></div>
+        <div class="proof-grid">
+          <div class="proof-box"><h2>报表怎么算</h2><div id="semantics-box"></div></div>
+          <div class="proof-box">
+            <h2>试操作</h2>
+            <p class="sec-note">试操作会自动回滚。</p>
+            <div class="toolbar" id="sandbox-buttons">
+              <button type="button" class="btn btn--ghost" data-case="delete_leader">试删项目负责人</button>
+              <button type="button" class="btn btn--ghost" data-case="fourth_user">试加第 4 名装置使用者</button>
+              <button type="button" class="btn btn--ghost" data-case="truncate_authorship">试清空作者表</button>
+            </div>
+            <div id="sandbox-out" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="verify" data-view hidden>
+        <div class="page-head"><div><h1>测试记录</h1></div></div>
+        <dl class="kv" id="verify-kv"></dl>
+      </section>
+    </main>
   </div>
 </div>
 
-<nav class="indexnav" aria-label="页面索引">
-  <div class="wrap">
-    <a href="#schema">01 模式</a>
-    <a href="#menu1">02 项目与成员</a>
-    <a href="#menu2">03 设备使用</a>
-    <a href="#menu3">04 资助与成果报表</a>
-    <a href="#integrity">05 完整性与并发</a>
-    <a href="#verify">06 验证</a>
-  </div>
-</nav>
-
-<main class="wrap">
-
-  <section id="schema" class="reveal">
-    <div class="sec-head"><span class="sec-no">01</span><h2>关系模式</h2></div>
-    <p class="sec-note">沿用第二次小组作业实际提交的 13 张表、13 个主键与 14 个外键，逐字节保留建表 SQL。
-      卡片列出字段与键；下图为外键依赖，悬停任一表可高亮其外键。</p>
-    <div class="schema-grid" id="schema-grid"></div>
-    <div class="diagram" id="diagram"></div>
-  </section>
-
-  <section id="menu1" class="reveal">
-    <div class="sec-head"><span class="sec-no">02</span><h2>项目与成员管理</h2></div>
-    <p class="sec-note">原题菜单 1：成员与项目的查询、新增、修改、删除，项目状态，按资助查成员，同项目指导关系。
-      新增成员会同时写入相符子类与至少一条项目参与；删除受依赖保护，违规整体回滚。</p>
-    <div class="workspace">
-      <div class="fnlist" id="fn1"></div>
-      <div class="panel" id="panel1"></div>
-    </div>
-  </section>
-
-  <section id="menu2" class="reveal">
-    <div class="sec-head"><span class="sec-no">03</span><h2>设备使用跟踪</h2></div>
-    <p class="sec-note">原题菜单 2：设备、具体装置与使用记录的增删改查，设备状态，以及当前正在使用某设备的成员
-      与其进行中的项目。同一装置任意时刻最多三名成员，退役装置不接受新使用。</p>
-    <div class="workspace">
-      <div class="fnlist" id="fn2"></div>
-      <div class="panel" id="panel2"></div>
-    </div>
-  </section>
-
-  <section id="menu3" class="reveal">
-    <div class="sec-head"><span class="sec-no">04</span><h2>资助与成果报表</h2></div>
-    <p class="sec-note">原题菜单 3 的五项统计，参数可现场更换；每张报表附统计口径与真实 SQL。
-      下方另含资助、成果与作者的维护入口。</p>
-    <div class="workspace">
-      <div class="fnlist" id="fn3"></div>
-      <div class="panel" id="panel3"></div>
-    </div>
-  </section>
-
-  <section id="integrity" class="reveal">
-    <div class="sec-head"><span class="sec-no">05</span><h2>完整性与并发</h2></div>
-    <p class="sec-note">这些规则由数据库触发器兜底，网页与终端都绕不过；写事务在 READ COMMITTED 下串行化，延迟检查采用事务级脏标记去重。</p>
-    <div class="cards" id="integrity-cards"></div>
-    <div class="proof-grid">
-      <div class="proof-box">
-        <h4>实时 SQL 口径对照（只读）</h4>
-        <div id="semantics-box"><p class="empty">载入中…</p></div>
-      </div>
-      <div class="proof-box">
-        <h4>触发器拦截沙箱（事务回滚 · 零副作用）</h4>
-        <p class="sec-note" style="margin:0 0 12px">点击即向真实 PostgreSQL 发送违规语句并立即回滚，现场展示真实 SQLSTATE 与触发器拦截消息。</p>
-        <div class="toolbar" id="sandbox-buttons">
-          <button type="button" class="btn btn--ghost" data-case="delete_leader">试删负责人 F001</button>
-          <button type="button" class="btn btn--ghost" data-case="fourth_user">试插 E001/device01 第 4 人</button>
-          <button type="button" class="btn btn--ghost" data-case="truncate_authorship">试执行 TRUNCATE authorship</button>
-        </div>
-        <div id="sandbox-out"></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="verify" class="reveal">
-    <div class="sec-head"><span class="sec-no">06</span><h2>验证与证据</h2></div>
-    <p class="sec-note">数字来自最近一次真实运行生成的 evidence/verification.json，不是手写文案。</p>
-    <dl class="kv" id="verify-kv"></dl>
-  </section>
-
-</main>
-
-<footer>
-  <div class="wrap">
-    <p id="foot-line"></p>
-  </div>
-</footer>
-
-<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="modal" id="modal"></div>
 </div>
 <div id="toast" aria-live="polite"></div>
-
 <script src="/app.js"></script>
 </body>
 </html>

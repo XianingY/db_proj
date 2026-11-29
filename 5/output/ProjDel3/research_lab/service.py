@@ -6,6 +6,7 @@ from psycopg import sql
 
 
 CONSTRAINT_MESSAGES = {
+    'ck_unended_project': '只有已完成的项目可以填写结束日期',
     'uq_student_number': '学号已存在，不能重复',
     'fk_project_leader': '项目负责人必须是已存在的教师（faculty）',
     'fk_participation_member': '参与成员不存在',
@@ -68,7 +69,7 @@ TABLES = {
     'external_collaborator': ('合作者资料', ('member_id',), {'member_id':'成员编号',
         'affiliation':'机构','short_cv':'简短履历|str|一段文字即可'}),
     'research_project': ('项目', ('project_id',), {'project_id':'项目编号','title':'标题',
-        'start_date':'开始日期|date','end_date':'结束日期|date?|留空表示尚未结束',
+        'start_date':'开始日期|date','end_date':'结束日期|date?|仅已完成项目填写',
         'planned_duration_days':'计划天数|int|大于 0','status':'状态|str|active / completed / paused','leader_id':'负责人编号|str|必须是教师；新增时自动补参与记录'}),
     'project_participation': ('项目参与', ('member_id','project_id'), {'member_id':'成员编号',
         'project_id':'项目编号','project_role':'角色','weekly_hours':'每周工时|decimal|0-168 小时'}),
@@ -170,12 +171,7 @@ class LabService:
             yield
             self.conn.execute('SELECT lab_assert_integrity()')
             self.conn.execute('SET CONSTRAINTS ALL IMMEDIATE')
-            # Restore deferred mode so COMMIT re-checks the deferred triggers.
-            # Verified with real transactions: a violating row written after
-            # IMMEDIATE is rejected at COMMIT in deferred mode, but at INSERT in
-            # immediate mode. atomic() has no writes between IMMEDIATE and here,
-            # so the automated tests cannot observe it (reverse-verified); keep this
-            # defensive second check rather than changing the commit timing.
+            # Keep constraints deferred if the caller continues a surrounding transaction.
             self.conn.execute('SET CONSTRAINTS ALL DEFERRED')
 
     def _insert(self, table, data):
@@ -205,11 +201,12 @@ class LabService:
                 self._insert('project_participation',{**p,'member_id':member['member_id']})
 
     def create_project(self, project, participants):
+        self._check_project_end_date(project)
         with self.atomic():
             self._insert('research_project',project)
             participants = list(participants)
             if not any(p['member_id']==project['leader_id'] for p in participants):
-                participants.insert(0,dict(member_id=project['leader_id'],project_role='负责人',weekly_hours=0))
+                participants.insert(0,dict(member_id=project['leader_id'],project_role='项目负责人',weekly_hours=0))
             for p in participants:
                 self._insert('project_participation',{**p,'project_id':project['project_id']})
 
@@ -234,11 +231,20 @@ class LabService:
         if table == 'lab_member' and 'member_type' in changes:
             raise ValueError('成员类型固定；更新对应子类资料即可')
         with self.atomic():
-            self._require_record(table,key)
+            record = self._require_record(table,key)
+            if table == 'research_project' and {'status', 'end_date'} & changes.keys():
+                self._check_project_end_date({**record, **changes})
             self.conn.execute(sql.SQL('UPDATE {} SET {} WHERE {}').format(
                 sql.Identifier(table),sql.SQL(',').join(
                     sql.SQL('{}=%s').format(sql.Identifier(c)) for c in changes),
                 self._key_clause(table,key)),tuple(changes.values())+tuple(key))
+            if table == 'research_project' and 'leader_id' in changes and changes['leader_id'] != record['leader_id']:
+                self._sync_project_roles(key[0], changes['leader_id'])
+
+    @staticmethod
+    def _check_project_end_date(project):
+        if project.get('end_date') is not None and project.get('status') in {'active', 'paused'}:
+            raise ValueError('只有已完成的项目可以填写结束日期；重新开启项目时请清除结束日期')
 
     def _require_record(self, table, key):
         record=self.get_record(table,key)
@@ -322,6 +328,16 @@ class LabService:
             self.conn.execute(
                 'UPDATE research_project SET leader_id=%s WHERE project_id=%s',
                 (new_leader_id, project_id))
+            self._sync_project_roles(project_id, new_leader_id)
+
+    def _sync_project_roles(self, project_id, leader_id):
+        # Both labels were emitted by earlier releases. Keep custom roles and hours
+        # for other participants, and clear any stale leadership labels.
+        self.conn.execute("""
+            UPDATE project_participation
+            SET project_role = CASE WHEN member_id = %s THEN '项目负责人' ELSE '项目成员' END
+            WHERE project_id = %s AND (member_id = %s OR project_role IN ('负责人', '项目负责人'))
+        """, (leader_id, project_id, leader_id))
 
     def update_member_with_subtype(self, member_id, member_changes, subtype_changes):
         """Atomically update lab_member and its matching subclass record in one transaction."""

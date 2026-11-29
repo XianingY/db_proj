@@ -1,7 +1,7 @@
 {
-  "verified_at": "2026-11-27T22:54:23.816820+08:00",
-  "python": "3.13.18",
-  "postgresql": "18.7 (Homebrew)",
+  "verified_at": "2026-11-29T22:18:29.569047+08:00",
+  "python": "3.12.14",
+  "postgresql": "18.7",
   "schema_isolation": "fresh random schema",
   "status": "passed",
   "unittest_count": 94,
@@ -15,7 +15,7 @@
   "constraints": [
     {
       "contype": "c",
-      "count": 43
+      "count": 44
     },
     {
       "contype": "f",

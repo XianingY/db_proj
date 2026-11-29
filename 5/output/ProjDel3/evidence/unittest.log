@@ -94,6 +94,6 @@ test_static_index_is_served_and_traversal_blocked (test_web.WebServiceTests.test
 test_write_requires_json_content_type (test_web.WebServiceTests.test_write_requires_json_content_type) ... ok
 
 ----------------------------------------------------------------------
-Ran 94 tests in 2.419s
+Ran 94 tests in 10.136s
 
 OK

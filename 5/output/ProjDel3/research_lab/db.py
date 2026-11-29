@@ -8,6 +8,8 @@ import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
 
+from .service import TABLES
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SCHEMA = 'research_lab_del3'
 
@@ -62,5 +64,23 @@ def initialize(conn, schema):
 
 
 def check_ready(conn):
-    if conn.execute("SELECT to_regclass('lab_member') AS name").fetchone()['name'] is None:
+    rows = conn.execute("""
+        SELECT c.table_name, c.column_name
+        FROM information_schema.columns c
+        JOIN information_schema.tables t USING (table_catalog, table_schema, table_name)
+        WHERE c.table_schema = current_schema() AND t.table_type = 'BASE TABLE'
+          AND c.table_name = ANY(%s)
+    """, (list(TABLES),))
+    columns = {table: set() for table in TABLES}
+    for row in rows:
+        columns[row['table_name']].add(row['column_name'])
+    missing = [table for table, (_, _, fields) in TABLES.items()
+               if not fields.keys() <= columns[table]]
+    if len(missing) == len(TABLES) and not any(columns.values()):
         raise ValueError('数据库尚未初始化，请先运行 python app.py --init')
+    if missing:
+        raise ValueError('数据库结构不完整，缺少表或字段：' + '、'.join(missing))
+    if not conn.execute(
+        "SELECT to_regprocedure('lab_assert_integrity()') IS NOT NULL AS installed"
+    ).fetchone()['installed']:
+        raise ValueError('数据库缺少第三阶段完整性检查，请使用新 schema 初始化')

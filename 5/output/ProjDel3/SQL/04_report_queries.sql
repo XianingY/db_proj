@@ -113,6 +113,7 @@ WITH current_usage AS (
     FROM project_participation AS pp
     JOIN research_project AS p ON p.project_id = pp.project_id
     WHERE p.status = 'active'
+      AND p.start_date <= (statement_timestamp() AT TIME ZONE 'Asia/Shanghai')::date
 )
 SELECT cu.equipment_id,
        e.equipment_name,
@@ -169,7 +170,7 @@ FROM student AS s
 JOIN authorship AS a ON a.member_id = s.member_id
 JOIN publication AS p ON p.publication_id = a.publication_id
 GROUP BY s.major, p.publication_year
-ORDER BY s.major, p.publication_year;
+ORDER BY s.major COLLATE "C", p.publication_year;
 
 -- report: ended_projects
 -- 严格早于输入 DATE（等于不算）；NULL end_date 自动排除。
@@ -180,7 +181,7 @@ SELECT p.project_id,
        COUNT(g.grant_id) AS grant_count
 FROM research_project AS p
 LEFT JOIN research_grant AS g ON g.project_id = p.project_id
-WHERE p.end_date < :'end_before'::date
+WHERE p.status = 'completed' AND p.end_date < :'end_before'::date
 GROUP BY p.project_id, p.title, p.end_date
 ORDER BY p.end_date, p.project_id;
 

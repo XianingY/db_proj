@@ -1,4 +1,4 @@
-# 精确依赖锁定：本机完整验证（Python 3.13.18 / PostgreSQL 18.6）时的实际版本。
+# 依赖锁定：兼容应用与报告生成的已验证版本。
 # requirements.txt 与 requirements-docs.txt 给出兼容区间，本文件固定到具体版本，
 # 供需要逐位复现的环境使用；安装方式：
 #   uv pip install --python .venv/bin/python -r requirements.lock

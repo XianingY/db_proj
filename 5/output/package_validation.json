@@ -1,9 +1,9 @@
 {
   "archive": "ProjDel3.zip",
   "status": "passed",
-  "file_count": 60,
-  "bytes": 3738068,
-  "sha256": "cff26c3273e4bf1a6b8311cf22f790c10ffc45286e74b70db56ab5068314bddf",
+  "file_count": 62,
+  "bytes": 3402633,
+  "sha256": "d7079025cea407bf8a0c33abea6377c79938d8e9069e443ad30cc48317eaba01",
   "zip_crc_checked": true,
   "manifest_hashes_verified": true,
   "no_runtime_cache_or_venv": true

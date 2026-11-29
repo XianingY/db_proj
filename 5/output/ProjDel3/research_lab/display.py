@@ -180,9 +180,9 @@ def record_lines(rows, columns):
     return lines
 
 
-def emit(lines):
+def emit(lines, *, paginate=True):
     """Page long output on a real terminal only; pipes and logs get everything."""
-    if not sys.stdout.isatty():
+    if not paginate or not sys.stdout.isatty():
         print('\n'.join(lines))
         return
     page = max(8, shutil.get_terminal_size((100, 24)).lines - 3)
@@ -199,7 +199,7 @@ def emit(lines):
             return
 
 
-def display_rows(rows):
+def display_rows(rows, *, paginate=True):
     """Print rows as a table when the terminal is wide enough, else per record.
 
     Widths follow the live terminal, so a nine-column report stays a table
@@ -228,8 +228,8 @@ def display_rows(rows):
             continue
         sizes = fit_sizes(natural, [max(f, m) for f, m in zip(floor, data_floor)], budget)
         if sum(sizes) + separators <= available:
-            emit(table_lines(headers, cells, sizes))
+            emit(table_lines(headers, cells, sizes), paginate=paginate)
             break
     else:
-        emit(record_lines(rows, columns))
+        emit(record_lines(rows, columns), paginate=paginate)
     print(f'共 {len(rows)} 条记录。')

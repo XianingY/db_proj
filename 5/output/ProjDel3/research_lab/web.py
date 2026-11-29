@@ -202,9 +202,6 @@ def make_handler(dsn, schema, quiet=False):
                 pass
 
         def _json_body(self):
-            content_type = self.headers.get('Content-Type', '').split(';')[0].strip().lower()
-            if content_type != 'application/json':
-                raise RequestError(415, '写请求必须使用 application/json')
             try:
                 length = int(self.headers.get('Content-Length') or 0)
             except ValueError as error:
@@ -213,7 +210,13 @@ def make_handler(dsn, schema, quiet=False):
                 raise ValueError('Content-Length 不能为负数')
             if length > MAX_REQUEST_BYTES:
                 raise RequestError(413, f'请求体过大，上限为 {MAX_REQUEST_BYTES} 字节')
+            # Drain the bounded body before rejecting headers. On Windows,
+            # closing with unread request data can reset the response.
             raw = self.rfile.read(length) if length else b'{}'
+            self._check_origin()
+            content_type = self.headers.get('Content-Type', '').split(';')[0].strip().lower()
+            if content_type != 'application/json':
+                raise RequestError(415, '写请求必须使用 application/json')
             try:
                 body = json.loads(raw.decode('utf-8') or '{}')
             except (UnicodeDecodeError, ValueError) as error:
@@ -369,7 +372,10 @@ def make_handler(dsn, schema, quiet=False):
                         ORDER BY distinct_pubs DESC, ms.mentor_id ASC LIMIT 2
                     """).fetchall()
                     eq = conn.execute("""
-                        SELECT COUNT(*) FILTER (WHERE p.status = 'active') AS active_rows,
+                        SELECT COUNT(*) FILTER (
+                                   WHERE p.status = 'active'
+                                     AND p.start_date <= (statement_timestamp() AT TIME ZONE 'Asia/Shanghai')::date
+                               ) AS active_rows,
                                COUNT(*) AS all_rows
                         FROM (SELECT DISTINCT member_id FROM equipment_usage
                               WHERE equipment_id = 'E001' AND ended_at IS NULL) cu
@@ -387,7 +393,6 @@ def make_handler(dsn, schema, quiet=False):
 
         def do_POST(self):
             try:
-                self._check_origin()
                 body = self._json_body()
                 conn = self._conn()
                 path = urlparse(self.path).path
@@ -458,7 +463,6 @@ def make_handler(dsn, schema, quiet=False):
 
         def do_PATCH(self):
             try:
-                self._check_origin()
                 body = self._json_body()
                 conn = self._conn()
                 table = body.get('table')
@@ -518,7 +522,6 @@ def make_handler(dsn, schema, quiet=False):
 
         def do_DELETE(self):
             try:
-                self._check_origin()
                 body = self._json_body()
                 conn = self._conn()
                 table = body.get('table')
@@ -577,11 +580,8 @@ def serve(dsn=None, schema=None, port=8000, quiet=False):
     actual = httpd.server_address[1]
     host = os.environ.get('LAB_WEB_HOST', '127.0.0.1')
     display_host = 'localhost' if host in ('0.0.0.0', '') else host
-    print(f'课堂演示网页已启动：http://{display_host}:{actual}/  （schema={schema or DEFAULT_SCHEMA}）')
-    if host == '127.0.0.1':
-        print('仅监听本机回环地址；Ctrl+C 停止。业务规则与终端完全同源。')
-    else:
-        print('容器模式：监听地址已由 LAB_WEB_HOST 指定；Ctrl+C 停止。业务规则与终端完全同源。')
+    print(f'网页已启动，请在浏览器打开 http://{display_host}:{actual}/')
+    print('按 Ctrl+C 停止网页服务。')
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
